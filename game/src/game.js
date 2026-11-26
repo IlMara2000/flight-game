@@ -42,16 +42,26 @@ function spawnPose(world, missionId) {
     };
   }
   if (world.rings.length) {
-    // Start on the course, a long half-mile before the first gate and pointed at it: over the
-    // highest ground on that run-in, so no sortie opens inside a ridge.
+    // Start on the run-in to the first gate. A long run-in is preferred, but the spawn must sit at
+    // the gate's height, not on top of whatever ridge the line crosses: a start hundreds of metres
+    // above gate one is a gate you cannot reach. So the run-in shortens until the ground allows it.
     const ring = world.rings[0];
     const axis = forwardVector(ring.heading, 0);
-    const x = ring.x - axis.x * 650;
-    const z = ring.z - axis.z * 650;
-    const ground = Math.max(heightAt(terrain, x, z), highestGround(terrain, x, z, ring.x, ring.z));
+    const climb = missionId === 'canyon' ? 12 : 26;
+    const clearance = missionId === 'canyon' ? 34 : 45;
+    const ceiling = ring.y + (missionId === 'canyon' ? 60 : 90);
+    let back = missionId === 'canyon' ? 350 : 420;
+    let ground = -Infinity;
+    for (const length of [back, 300, 240, 180]) {
+      back = length;
+      ground = highestGround(terrain, ring.x - axis.x * length, ring.z - axis.z * length, ring.x, ring.z);
+      if (ground + clearance <= ceiling) break;
+    }
+    const x = ring.x - axis.x * back;
+    const z = ring.z - axis.z * back;
     return {
       x,
-      y: Math.max(ring.y + (missionId === 'canyon' ? 10 : 24), ground + (missionId === 'canyon' ? 34 : 45)),
+      y: Math.max(ring.y + climb, ground + clearance),
       z,
       yaw: ring.heading,
       speed: missionId === 'canyon' ? 88 : 96,
