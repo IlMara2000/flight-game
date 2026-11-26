@@ -6,11 +6,15 @@
 
 **CIRRUS** is a low-level flight sim over the Elk Highlands: a light aircraft, a coast, a ridge line,
 a runway on a plateau and four sorties to fly — a nine-ring survey run down the valley, a five-gate
-canyon dash under the ridge, a touch-and-go landing on runway 18, and free flight. It is drawn with
+canyon dash under the ridge, an approach and landing on runway 36, and free flight. It is drawn with
 plain canvas 2D and its own little 3D renderer: a seeded heightmap projected as depth-sorted cells,
 a chase or cockpit camera, a flight model where throttle and pitch trade height for speed, and a HUD
 with a heading tape, a pitch ladder on the real horizon, lit instruments and every warning that
 matters.
+
+Built with [Freebuff](https://freebuff.com/?ref=ref-aaf1172c-5120-48f1-9aa6-f4b65f22457f&via=rewards_link):
+describe what you want in a sentence and it builds, previews and deploys it — the same way this game
+was made. Free, in the browser, no API key.
 
 ## Run it
 

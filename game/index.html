@@ -15,12 +15,29 @@
   #stage { position: fixed; inset: 0; }
   canvas#sky { display: block; width: 100%; height: 100%; cursor: crosshair; }
   #sr-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* The invite: a quiet chip under the menu, and on the debrief once a sortie ends. */
+  #fb-promo {
+    position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%);
+    display: none; align-items: center; gap: 8px; z-index: 5;
+    padding: 7px 13px 7px 10px; border-radius: 999px;
+    background: rgba(8, 22, 26, 0.72); border: 1px solid rgba(157, 255, 196, 0.28);
+    color: #d6ece0; text-decoration: none; font-size: 11.5px; letter-spacing: 0.04em;
+    line-height: 1; white-space: nowrap;
+  }
+  #fb-promo[data-show="1"] { display: inline-flex; }
+  #fb-promo:hover, #fb-promo:focus-visible { background: rgba(12, 32, 34, 0.92); border-color: rgba(157, 255, 196, 0.6); }
+  #fb-promo b { color: #9dffc4; font-weight: 700; }
+  #fb-promo svg { width: 14px; height: 14px; flex: none; }
 </style>
 </head>
 <body>
 <div id="stage">
   <canvas id="sky" aria-label="CIRRUS, a low-level flight sim. W and S pitch, A and D roll, Q and E rudder, Shift and Control set throttle, the mouse wheel trims it, V changes view, Space brakes on the ground, R restarts the sortie."></canvas>
   <p id="sr-status" role="status" aria-live="polite"></p>
+  <a id="fb-promo" data-show="0" target="_blank" rel="noopener" href="https://freebuff.com/?ref=ref-aaf1172c-5120-48f1-9aa6-f4b65f22457f&amp;via=rewards_link&amp;utm_source=cirrus&amp;utm_medium=game&amp;utm_campaign=invite&amp;utm_content=title">
+    <svg viewBox="0 0 77.18 77.19" aria-hidden="true"><polygon fill="#b5cea5" points="77.18 0 77.18 19.3 19.3 19.3 19.3 77.19 0 77.19 0 0 77.18 0"/><polygon fill="#82966f" points="63.62 24.89 63.62 44.19 44.32 44.19 44.32 77.19 25.03 77.19 25.03 24.89 63.62 24.89"/></svg>
+    <span>Built with Freebuff · <b>build your own, free</b></span>
+  </a>
 </div>
 <script type="module" src="./src/main.js"></script>
 </body>

@@ -10,6 +10,9 @@ const game = createGame(canvas);
 // A handle for reviewing a frame by hand: window.__cirrus.world, .aircraft, .camera.
 
 const params = new URLSearchParams(window.location.search);
+// The invite chip lives in the page around the canvas; the menu and the debrief are when it shows.
+const promoLink = document.getElementById('fb-promo');
+let promoVisible = false;
 const shotName = params.get('shot');
 const shotMode = Boolean(shotName);
 const startMission = params.get('mission');
@@ -133,6 +136,12 @@ function frame(now) {
     if (guard === 6) accumulator = 0;
   } else {
     game.time += delta;
+  }
+  const wantPromo =
+    !shotMode && (game.state === 'title' || game.state === 'complete' || game.state === 'crashed');
+  if (wantPromo !== promoVisible) {
+    promoVisible = wantPromo;
+    if (promoLink) promoLink.dataset.show = wantPromo ? '1' : '0';
   }
   game.render();
   requestAnimationFrame(frame);
