@@ -81,7 +81,7 @@ export const MISSIONS = [
   {
     id: 'landing',
     name: 'TOUCHDOWN',
-    summary: 'Approach from the north, settle onto runway 18, roll out and stop.',
+    summary: 'Approach down the valley, settle onto runway 36, roll out and stop.',
     brief: ['Under 300 m/min at the flare.', 'Keep the wings level on the centreline.'],
     rings: 0,
   },

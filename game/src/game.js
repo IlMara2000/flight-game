@@ -14,28 +14,45 @@ import { clamp, forwardVector } from './math3d.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
+// The highest ground on a straight leg: a spawn is only safe if the whole run-in clears the hills.
+function highestGround(terrain, ax, az, bx, bz, samples = 10) {
+  let tallest = -Infinity;
+  for (let k = 0; k <= samples; k += 1) {
+    const t = k / samples;
+    tallest = Math.max(tallest, heightAt(terrain, ax + (bx - ax) * t, az + (bz - az) * t));
+  }
+  return tallest;
+}
+
 function spawnPose(world, missionId) {
   const terrain = world.terrain;
   if (missionId === 'landing') {
+    // Long final down the approach valley, high enough that the ground never meets the wheels early.
+    const z = -WORLD.runwayLength / 2 - 1650;
+    const ground = highestGround(terrain, 0, z, 0, -WORLD.runwayLength / 2);
     return {
       x: 0,
-      y: WORLD.airfieldHeight + 104,
-      z: -2300,
+      y: Math.max(WORLD.airfieldHeight + 60, ground + 20),
+      z,
       yaw: WORLD.runwayHeading,
-      pitch: -0.07,
+      pitch: -0.06,
       speed: 56,
-      throttle: 0.24,
+      throttle: 0.22,
       gearDown: true,
     };
   }
   if (world.rings.length) {
-    // Start on the course, a long half-mile before the first gate and pointed at it.
+    // Start on the course, a long half-mile before the first gate and pointed at it: over the
+    // highest ground on that run-in, so no sortie opens inside a ridge.
     const ring = world.rings[0];
     const axis = forwardVector(ring.heading, 0);
+    const x = ring.x - axis.x * 650;
+    const z = ring.z - axis.z * 650;
+    const ground = Math.max(heightAt(terrain, x, z), highestGround(terrain, x, z, ring.x, ring.z));
     return {
-      x: ring.x - axis.x * 650,
-      y: ring.y + (missionId === 'canyon' ? 10 : 24),
-      z: ring.z - axis.z * 650,
+      x,
+      y: Math.max(ring.y + (missionId === 'canyon' ? 10 : 24), ground + (missionId === 'canyon' ? 34 : 45)),
+      z,
       yaw: ring.heading,
       speed: missionId === 'canyon' ? 88 : 96,
       throttle: 0.82,
@@ -69,6 +86,7 @@ export function createGame(canvas) {
     terrainWarn: false,
     groundProximity: false,
     prevRingDot: null,
+    prevRingIndex: -1,
     result: null,
     lastGrade: null,
     frame: 0,
@@ -240,7 +258,10 @@ export function createGame(canvas) {
     }
     if (events.stopped && game.world.mission === 'landing' && aircraft.onGround) {
       game.lastGrade = rateTouchdown(aircraft.touchdown);
-      completeMission('runway 18, stopped');
+      const runway = game.world.runway;
+      const onRunway =
+        Math.abs(aircraft.x) < runway.halfWidth + 6 && Math.abs(aircraft.z) < runway.halfLength + 30;
+      completeMission(onRunway ? 'runway 36, stopped' : 'rolled off the runway');
     }
     if (events.crashed) {
       game.state = 'crashed';
@@ -251,6 +272,11 @@ export function createGame(canvas) {
     // The next ring: crossing its plane inside its radius counts, so you fly through the gate, not past it.
     const ring = nextRing(game.world);
     aircraft.nextRingIndex = ring ? ring.index : -1;
+    if (ring && game.prevRingIndex !== ring.index) {
+      // A new gate: the last crossing was measured against a different gate's plane, so measure afresh.
+      game.prevRingDot = null;
+      game.prevRingIndex = ring.index;
+    }
     if (ring && game.state === 'flying') {
       const axis = forwardVector(ring.heading, 0);
       const rel = { x: aircraft.x - ring.x, y: aircraft.y - ring.y, z: aircraft.z - ring.z };
@@ -277,7 +303,12 @@ export function createGame(canvas) {
     else placeChaseCamera(game.camera, aircraft, dt);
   };
 
-  function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
+  function describeTime(seconds) {
+  if (seconds < 60) return `${Math.round(seconds)}s`;
+  return `${Math.floor(seconds / 60)}m ${String(Math.floor(seconds % 60)).padStart(2, '0')}s`;
+}
+
+function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
     ctx.save();
     ctx.fillStyle = 'rgba(6, 18, 18, 0.58)';
     ctx.strokeStyle = 'rgba(157, 255, 196, 0.28)';
@@ -399,10 +430,10 @@ export function createGame(canvas) {
     const win = game.state === 'complete';
     const title = win ? 'SORTIE COMPLETE' : 'IMPACT';
     const subtitle = win
-      ? `${game.result?.reason ?? ''} · ${Math.floor((game.result?.time ?? 0) / 60)}m ${String(Math.floor((game.result?.time ?? 0) % 60)).padStart(2, '0')}s airborne`
+      ? `${game.result?.reason ?? ''} · ${describeTime(game.result?.time ?? 0)} airborne`
       : 'the ground came up faster than the horizon';
     const cardWidth = Math.min(width * 0.72, 520 * ui);
-    const cardHeight = 150 * ui;
+    const cardHeight = 164 * ui;
     const x = width / 2 - cardWidth / 2;
     const y = height * 0.34;
     overlayCard(ctx, x, y, cardWidth, cardHeight, ui, title, subtitle);
@@ -416,9 +447,9 @@ export function createGame(canvas) {
     ctx.fillText(`FUEL ${Math.round(game.result?.fuel ?? 0)}% LEFT`, width / 2, y + (grade ? 118 : 100) * ui);
     ctx.font = `600 ${10 * ui}px ${MONO}`;
     ctx.fillStyle = COLOURS.hud;
-    ctx.fillText('R FLY AGAIN', width / 2, y + cardHeight - 18 * ui);
+    ctx.fillText('R FLY AGAIN', width / 2, y + cardHeight - 28 * ui);
     ctx.fillStyle = 'rgba(226, 240, 230, 0.6)';
-    ctx.fillText('1-4 CHOOSE A SORTIE', width / 2, y + cardHeight - 4 * ui);
+    ctx.fillText('1-4 CHOOSE A SORTIE', width / 2, y + cardHeight - 12 * ui);
     ctx.restore();
   };
 

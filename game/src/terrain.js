@@ -22,6 +22,22 @@ function airfieldBlend(x, z, height) {
   return height + (WORLD.airfieldHeight - height) * (1 - t);
 }
 
+// The approach: a 5% surface runs north off the threshold and cuts a shallow valley through the
+// ridge, so runway 18 can be reached at all. Ground is only ever cut down to it, never filled up.
+function approachBlend(x, z, height) {
+  const threshold = -WORLD.runwayLength / 2;
+  const distance = threshold - z;
+  if (distance <= 0 || distance > 2400) return height;
+  const lateral = Math.abs(x);
+  const halfWidth = 70 + distance * 0.09;
+  if (lateral > halfWidth + 130) return height;
+  const across = 1 - smoothstep(halfWidth, halfWidth + 130, lateral);
+  const weight = across * smoothstep(0, 200, distance) * (1 - smoothstep(1700, 2400, distance));
+  const ramp = WORLD.airfieldHeight + distance * 0.05;
+  if (height <= ramp) return height;
+  return height + (ramp - height) * weight;
+}
+
 export function buildTerrain() {
   const n = Math.round(WORLD.span / WORLD.cell);
   const heights = new Float32Array((n + 1) * (n + 1));
@@ -33,7 +49,7 @@ export function buildTerrain() {
     const z = j * WORLD.cell - half;
     for (let i = 0; i <= n; i += 1) {
       const x = i * WORLD.cell - half;
-      const h = airfieldBlend(x, z, Math.max(SEA_FLOOR, rawHeight(x, z)));
+      const h = approachBlend(x, z, airfieldBlend(x, z, Math.max(SEA_FLOOR, rawHeight(x, z))));
       heights[j * (n + 1) + i] = h;
       if (h < minHeight) minHeight = h;
       if (h > maxHeight) maxHeight = h;
