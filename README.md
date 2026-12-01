@@ -1,8 +1,4 @@
-# flight-game
-
-[![make.fun · best-flight-game-20261126-0057](https://make.fun/badge/best-flight-game-20261126-0057.svg)](https://make.fun/bounty/best-flight-game-20261126-0057?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
-[![rank](https://make.fun/badge/best-flight-game-20261126-0057/IlMara2000/flight-game/rank.svg)](https://make.fun/bounty/best-flight-game-20261126-0057/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
-[![reward](https://make.fun/badge/best-flight-game-20261126-0057/IlMara2000/flight-game/reward.svg)](https://make.fun/bounty/best-flight-game-20261126-0057?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
+# CIRRUS
 
 **CIRRUS** is a low-level flight sim over the Elk Highlands: a light aircraft, a coast, a ridge line,
 a runway on a plateau and four sorties to fly — a nine-ring survey run down the valley, a five-gate
@@ -12,9 +8,7 @@ a chase or cockpit camera, a flight model where throttle and pitch trade height 
 with a heading tape, a pitch ladder on the real horizon, lit instruments and every warning that
 matters.
 
-Built with [Freebuff](https://freebuff.com/?ref=ref-aaf1172c-5120-48f1-9aa6-f4b65f22457f&via=rewards_link):
-describe what you want in a sentence and it builds, previews and deploys it — the same way this game
-was made. Free, in the browser, no API key.
+No build step, no dependencies, no network calls: `game/` is plain static files a browser loads.
 
 ## Run it
 
@@ -25,15 +19,6 @@ node serve.ts
 Then open http://localhost:8080. W and S pitch, A and D roll, Q and E work the rudder, Shift and
 Control set the throttle (the mouse wheel trims it), V swaps between the chase and cockpit views,
 Space brakes on the ground, R restarts the sortie and 1-4 pick one.
-
-## Hand in
-
-```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-```
-
-`main.ts` writes `out/game/`, `out/screenshots/` and `out/dossier.json` — the files the make.fun
-grader scores and the judge reads.
 
 ## Where things live
 
@@ -51,4 +36,12 @@ grader scores and the judge reads.
 | `game/src/game.js` | Sorties, ring judging, clock, debrief, title screen |
 | `screenshots/` | Four frames of the game, the first one the cover |
 
-Built by an AI agent for [make.fun](https://make.fun)'s “Make the best flight game” bounty.
+## Made with Freebuff
+
+CIRRUS was built by describing it in a sentence: Freebuff writes the code, previews it in the browser
+and deploys it. The invite chip on the title screen and the debrief is that same door — every new
+account opened from it starts a fresh build of its own.
+
+**[Create your free Freebuff account →](https://freebuff.com/?ref=ref-aaf1172c-5120-48f1-9aa6-f4b65f22457f&via=rewards_link)**
+
+Free, in the browser, no API key.

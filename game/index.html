@@ -15,7 +15,7 @@
   #stage { position: fixed; inset: 0; }
   canvas#sky { display: block; width: 100%; height: 100%; cursor: crosshair; }
   #sr-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* The invite: a quiet chip under the menu, and on the debrief once a sortie ends. */
+  /* The invite: the chip under the menu and on the debrief — where a new Freebuff account starts. */
   #fb-promo {
     position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%);
     display: none; align-items: center; gap: 8px; z-index: 5;
@@ -36,7 +36,7 @@
   <p id="sr-status" role="status" aria-live="polite"></p>
   <a id="fb-promo" data-show="0" target="_blank" rel="noopener" href="https://freebuff.com/?ref=ref-aaf1172c-5120-48f1-9aa6-f4b65f22457f&amp;via=rewards_link&amp;utm_source=cirrus&amp;utm_medium=game&amp;utm_campaign=invite&amp;utm_content=title">
     <svg viewBox="0 0 77.18 77.19" aria-hidden="true"><polygon fill="#b5cea5" points="77.18 0 77.18 19.3 19.3 19.3 19.3 77.19 0 77.19 0 0 77.18 0"/><polygon fill="#82966f" points="63.62 24.89 63.62 44.19 44.32 44.19 44.32 77.19 25.03 77.19 25.03 24.89 63.62 24.89"/></svg>
-    <span>Built with Freebuff · <b>build your own, free</b></span>
+    <span>Made with Freebuff · <b>get a free account</b></span>
   </a>
 </div>
 <script type="module" src="./src/main.js"></script>
