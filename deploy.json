@@ -1,5 +1,5 @@
 {
-  "entrypoint": "game/index.html",
+  "entrypoint": "index.js",
   "compatibilityDate": "2026-09-29",
   "modules": [
     {
