@@ -1,11 +1,11 @@
 {
-  "entrypoint": "index.js",
+  "entrypoint": "index.html",
   "compatibilityDate": "2026-09-29",
   "modules": [
     {
-      "name": "index.js",
+      "name": "index.html",
       "type": "esm",
-      "path": "./game/src/main.js"
+      "path": "./game/index.html"
     }
   ],
   "assetsDirectory": "./game",
