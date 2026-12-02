@@ -8,6 +8,9 @@
       "path": "./game/src/main.js"
     }
   ],
-  "assetsDirectory": "./game",
+  "assets": {
+    "directory": "./game",
+    "binding": "ASSETS"
+  },
   "spa": true
 }
