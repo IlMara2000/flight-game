@@ -5,7 +5,7 @@
     {
       "name": "index.js",
       "type": "esm",
-      "path": "./game/src/main.js"
+      "path": "./worker.js"
     }
   ],
   "assetsDirectory": "./game",
