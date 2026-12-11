@@ -689,7 +689,7 @@ function warnings(ctx, cx, cy, ui, game) {
 }
 
 function helpStrip(ctx, width, height, ui) {
-  const text = 'W/S PITCH · A/D ROLL · Q/E RUDDER · SHIFT/CTRL THROTTLE · V VIEW · SPACE BRAKES · R RESTART';
+  const text = 'W/S PITCH · A/D ROLL · Q/E RUDDER · SHIFT/CTRL THROTTLE · V VIEW · P PAUSE · SPACE BRAKES · R RESTART';
   label(ctx, text, width / 2, height - 12 * ui, { size: 8.5 * ui, align: 'center', alpha: 0.38, spacing: 1.4 });
 }
 

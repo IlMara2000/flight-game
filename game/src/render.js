@@ -9,14 +9,13 @@ function css(colour, alpha = 1) {
   return `rgba(${Math.round(colour[0])},${Math.round(colour[1])},${Math.round(colour[2])},${alpha})`;
 }
 
-export function drawSky(ctx, camera, sky, width, height) {
-  const horizon = project(camera, {
-    x: camera.x + Math.sin(camera.yaw) * 9000,
-    y: camera.y,
-    z: camera.z + Math.cos(camera.yaw) * 9000,
-  });
-  const horizonY = Number.isFinite(horizon.y) ? horizon.y : height * 0.5;
-  // The gradient is anchored on the true horizon, so a climb or a bank moves the sky with the world.
+// The sky gradient is rebuilt only when the horizon actually moves to a new row: a fixed sky stays
+// fixed, instead of being re-mixed every frame for no visible change.
+let skyCache = null;
+
+function skyGradient(ctx, sky, horizonY, width, height) {
+  const key = `${Math.round(horizonY)}|${width}|${height}|${sky.top[0]}|${sky.horizon[0]}|${sky.top[2]}`;
+  if (skyCache && skyCache.key === key) return skyCache.gradient;
   const gradient = ctx.createLinearGradient(0, horizonY - height * 1.15, 0, horizonY + height * 0.12);
   gradient.addColorStop(0, css(sky.top));
   gradient.addColorStop(0.55, css([
@@ -25,7 +24,19 @@ export function drawSky(ctx, camera, sky, width, height) {
     sky.top[2] * 0.55 + sky.horizon[2] * 0.45,
   ]));
   gradient.addColorStop(1, css(sky.horizon));
-  ctx.fillStyle = gradient;
+  skyCache = { key, gradient };
+  return gradient;
+}
+
+export function drawSky(ctx, camera, sky, width, height) {
+  const horizon = project(camera, {
+    x: camera.x + Math.sin(camera.yaw) * 9000,
+    y: camera.y,
+    z: camera.z + Math.cos(camera.yaw) * 9000,
+  });
+  const horizonY = Number.isFinite(horizon.y) ? horizon.y : height * 0.5;
+  // The gradient is anchored on the true horizon, so a climb or a bank moves the sky with the world.
+  ctx.fillStyle = skyGradient(ctx, sky, horizonY, width, height);
   ctx.fillRect(0, 0, width, height);
 
   // The sun: a disc with two halos, placed where the light actually comes from.

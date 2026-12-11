@@ -127,11 +127,13 @@ function buildTerrain(scene, camera, world) {
   const terrain = world.terrain;
   const stride = terrain.n + 1;
   const cell = terrain.cell;
-  const camI = Math.round((camera.x + terrain.half) / cell);
-  const camJ = Math.round((camera.z + terrain.half) / cell);
 
   for (const band of BANDS) {
     const reach = Math.ceil(band.outer / cell) + band.step;
+    // Snap each band to its own step on the world grid. Without this the whole mesh shifts by one
+    // cell every time the camera crosses a cell, and the hills crawl under a fixed camera.
+    const camI = Math.floor((camera.x + terrain.half) / cell / band.step) * band.step;
+    const camJ = Math.floor((camera.z + terrain.half) / cell / band.step) * band.step;
     for (let j = camJ - reach; j <= camJ + reach; j += band.step) {
       if (j < 0 || j >= terrain.n) continue;
       for (let i = camI - reach; i <= camI + reach; i += band.step) {

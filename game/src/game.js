@@ -103,6 +103,7 @@ export function createGame(canvas) {
     result: null,
     lastGrade: null,
     frame: 0,
+    pausedFrame: false,
     // Where the title mark leans: tx/ty come from the finger or the pointer, x/y are eased.
     logoAim: { x: 0, y: 0, tx: 0, ty: 0 },
   };
@@ -114,6 +115,8 @@ export function createGame(canvas) {
     game.height = height;
     game.ui = clamp(Math.min(width / 1280, height / 620), 0.55, 1.5);
     setCameraViewport(game.camera, width, height);
+    // A new canvas needs a full frame, even while the flight is held.
+    game.pausedFrame = false;
   };
 
   game.startMission = (missionId, options = {}) => {
@@ -130,6 +133,8 @@ export function createGame(canvas) {
     game.prevRingDot = null;
     game.clock = 0;
     game.state = 'flying';
+    game.audio.setPaused(false);
+    game.pausedFrame = false;
     game.frozen = false;
     game.result = null;
     game.lastGrade = null;
@@ -221,6 +226,7 @@ export function createGame(canvas) {
 
   function completeMission(reason) {
     game.state = 'complete';
+    game.audio.hush();
     game.result = {
       reason,
       time: game.clock,
@@ -281,6 +287,7 @@ export function createGame(canvas) {
     if (events.crashed) {
       game.state = 'crashed';
       game.audio.thud(1.8);
+      game.audio.hush();
       game.result = { reason: 'impact', time: game.clock, fuel: aircraft.fuel, grade: null };
     }
 
@@ -408,7 +415,7 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
     } else {
       ctx.fillText('PRESS 1-4 TO FLY  ·  W/S PITCH  ·  A/D ROLL  ·  Q/E RUDDER  ·  SHIFT/CTRL THROTTLE', width / 2, height - 34 * ui);
       ctx.fillStyle = 'rgba(226, 240, 230, 0.45)';
-      ctx.fillText('V CHANGES VIEW  ·  SPACE BRAKES  ·  R RESTARTS  ·  MOUSE WHEEL TRIMS POWER  ·  ENTER STARTS THE RING RUN', width / 2, height - 18 * ui);
+      ctx.fillText('V CHANGES VIEW  ·  P PAUSES  ·  SPACE BRAKES  ·  R RESTARTS  ·  ENTER STARTS THE RING RUN', width / 2, height - 18 * ui);
     }
     ctx.restore();
   };
@@ -479,7 +486,126 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
     ctx.restore();
   };
 
+  // P holds the flight: the simulation stops, the camera stays put and every sound is silenced.
+  // Returns true when the game is now paused, false when it resumed, null when there is no flight to
+  // hold (on the title card, or after the debrief).
+  game.togglePause = () => {
+    if (game.state === 'flying') {
+      game.state = 'paused';
+      game.pausedFrame = false;
+      game.audio.setPaused(true);
+      return true;
+    }
+    if (game.state === 'paused') {
+      game.state = 'flying';
+      game.audio.setPaused(false);
+      return false;
+    }
+    return null;
+  };
+
+  game.drawPause = () => {
+    const ctx = game.ctx;
+    const ui = game.ui;
+    const width = game.width;
+    const height = game.height;
+    const mission = MISSIONS.find((m) => m.id === (game.world ? game.world.mission : 'free'));
+    const rows = game.touch
+      ? [['TAP', 'RESUME'], ['R', 'RESTART SORTIE'], ['V', 'CHANGE VIEW'], ['1-4', 'CHOOSE SORTIE'], ['M', 'SOUND ON / OFF']]
+      : [['P', 'RESUME'], ['R', 'RESTART SORTIE'], ['V', 'CHANGE VIEW'], ['1-4', 'CHOOSE SORTIE'], ['M', 'SOUND ON / OFF']];
+    const cardW = Math.min(width * 0.9, 560 * ui);
+    const cardH = 168 * ui + rows.length * 30 * ui;
+    const cardX = width / 2 - cardW / 2;
+    const cardY = Math.max(16 * ui, height / 2 - cardH / 2);
+
+    // Darken the held frame, never hide it: the sky and the aircraft stay readable behind the card.
+    ctx.save();
+    ctx.fillStyle = 'rgba(4, 10, 12, 0.62)';
+    ctx.fillRect(0, 0, width, height);
+    const glass = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+    glass.addColorStop(0, 'rgba(12, 30, 32, 0.96)');
+    glass.addColorStop(1, 'rgba(5, 15, 17, 0.94)');
+    ctx.fillStyle = glass;
+    ctx.strokeStyle = 'rgba(157, 255, 196, 0.34)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 10 * ui);
+    ctx.fill();
+    ctx.stroke();
+    // Viewfinder corners: the card reads as a held frame, not a web dialog.
+    ctx.strokeStyle = 'rgba(157, 255, 196, 0.8)';
+    ctx.lineWidth = 2;
+    const arm = 15 * ui;
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const x = dx < 0 ? cardX - 7 * ui : cardX + cardW + 7 * ui;
+      const y = dy < 0 ? cardY - 7 * ui : cardY + cardH + 7 * ui;
+      ctx.beginPath();
+      ctx.moveTo(x + dx * arm, y);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, y + dy * arm);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(157, 255, 196, 0.7)';
+    ctx.font = `600 ${9 * ui}px ${MONO}`;
+    ctx.fillText('FLIGHT HELD', width / 2, cardY + 26 * ui);
+    ctx.fillStyle = COLOURS.hud;
+    ctx.shadowColor = COLOURS.hud;
+    ctx.shadowBlur = 16 * ui;
+    ctx.font = `700 ${42 * ui}px ${MONO}`;
+    ctx.fillText('PAUSED', width / 2, cardY + 68 * ui);
+    ctx.shadowBlur = 0;
+    const seconds = Math.floor(game.clock);
+    const detail = `${mission ? mission.name : 'FREE FLIGHT'} · T+${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')} · FUEL ${Math.round(game.aircraft.fuel)}%`;
+    ctx.fillStyle = 'rgba(226, 240, 230, 0.72)';
+    ctx.font = `500 ${10.5 * ui}px ${MONO}`;
+    ctx.fillText(detail, width / 2, cardY + 92 * ui);
+    ctx.strokeStyle = 'rgba(157, 255, 196, 0.18)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cardX + 26 * ui, cardY + 108 * ui);
+    ctx.lineTo(cardX + cardW - 26 * ui, cardY + 108 * ui);
+    ctx.stroke();
+    ctx.restore();
+
+    const rowX = cardX + 30 * ui;
+    const keyW = 74 * ui;
+    rows.forEach(([key, action], index) => {
+      const y = cardY + 130 * ui + index * 30 * ui;
+      ctx.save();
+      ctx.fillStyle = 'rgba(157, 255, 196, 0.08)';
+      ctx.strokeStyle = 'rgba(157, 255, 196, 0.4)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(rowX, y - 9 * ui, keyW, 19 * ui, 3 * ui);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = COLOURS.hud;
+      ctx.font = `700 ${10 * ui}px ${MONO}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(key, rowX + keyW / 2, y + 4 * ui);
+      ctx.fillStyle = '#dbe9df';
+      ctx.font = `500 ${11 * ui}px ${MONO}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(action, rowX + keyW + 16 * ui, y + 4 * ui);
+      ctx.restore();
+    });
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(226, 240, 230, 0.55)';
+    ctx.font = `500 ${9 * ui}px ${MONO}`;
+    ctx.fillText(game.touch ? 'TAP TO RESUME · AUDIO HELD' : 'AUDIO HELD · PRESS P TO RESUME', width / 2, cardY + cardH - 14 * ui);
+    ctx.restore();
+  };
+
   game.render = () => {
+    // A held flight is one still frame: nothing rebuilds the world under the pause card until the
+    // game resumes or the window changes size.
+    if (game.state === 'paused' && game.pausedFrame) return;
     const ctx = game.ctx;
     const camera = game.camera;
     if (!game.world) game.startMission('free', { quiet: true });
@@ -491,7 +617,9 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
     if (game.showHud !== false) drawHud(ctx, game);
     if (game.state === 'title') game.drawTitle();
     else if (game.state === 'crashed' || game.state === 'complete') game.drawDebrief();
+    else if (game.state === 'paused') game.drawPause();
     else game.drawBanner();
+    if (game.state === 'paused') game.pausedFrame = true;
   };
 
   return game;

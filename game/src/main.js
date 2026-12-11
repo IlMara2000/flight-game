@@ -69,13 +69,8 @@ window.addEventListener('keydown', (event) => {
   } else if (event.code === 'KeyM') {
     say(game.audio.toggleMute() ? 'sound off' : 'sound on');
   } else if (event.code === 'KeyP' || event.code === 'Escape') {
-    if (game.state === 'flying') {
-      game.state = 'paused';
-      say('paused');
-    } else if (game.state === 'paused') {
-      game.state = 'flying';
-      say('flying');
-    }
+    const paused = game.togglePause();
+    if (paused !== null) say(paused ? 'paused' : 'flying');
   } else if (event.code === 'Enter') {
     if (game.state === 'title') game.startMission('rings');
   } else if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(event.code)) {
@@ -87,7 +82,16 @@ window.addEventListener('keydown', (event) => {
 });
 
 window.addEventListener('keyup', (event) => keys.delete(event.code));
-window.addEventListener('blur', () => keys.clear());
+
+// Leaving the window holds the flight: the keys are released and the sound stops with the pause.
+function holdFlight() {
+  keys.clear();
+  if (game.togglePause()) say('paused');
+}
+window.addEventListener('blur', holdFlight);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) holdFlight();
+});
 
 // The title mark leans toward the finger. On a phone the finger is the only pointer there is.
 function aimLogo(clientX, clientY) {
@@ -116,7 +120,7 @@ canvas.addEventListener('wheel', (event) => {
 canvas.addEventListener('pointerdown', () => {
   game.audio.start();
   if (game.state === 'title') game.startMission(startMission ?? 'rings');
-  else if (game.state === 'paused') game.state = 'flying';
+  else if (game.state === 'paused') game.togglePause();
 });
 
 window.addEventListener('resize', resize);

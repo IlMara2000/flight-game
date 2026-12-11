@@ -1,12 +1,14 @@
-// Sound made from oscillators and noise, no audio files: the engine note follows the throttle, the
-// wind follows the speed, and every event you care about has its own voice.
+// Sound made from oscillators and noise, no audio files. There is no engine drone: only a soft wind
+// that follows airspeed and one short tone per event. Every continuous sound ramps to zero while the
+// game is paused, muted or between sorties, so no tone is left running behind a menu.
 
 export function createAudio() {
+  const MASTER = 0.3;
   let context = null;
   let master = null;
-  let engine = null;
   let wind = null;
   let muted = false;
+  let paused = false;
   let ready = false;
 
   function start() {
@@ -15,28 +17,11 @@ export function createAudio() {
     if (!Ctor) return;
     context = new Ctor();
     master = context.createGain();
-    master.gain.value = 0.5;
+    master.gain.value = paused ? 0 : MASTER;
     master.connect(context.destination);
 
-    // Engine: two detuned saws through a low pass, the classic light-aircraft drone.
-    engine = { gain: context.createGain(), filter: context.createBiquadFilter(), a: null, b: null };
-    engine.gain.gain.value = 0;
-    engine.filter.type = 'lowpass';
-    engine.filter.frequency.value = 900;
-    engine.a = context.createOscillator();
-    engine.a.type = 'sawtooth';
-    engine.a.frequency.value = 62;
-    engine.b = context.createOscillator();
-    engine.b.type = 'square';
-    engine.b.frequency.value = 31;
-    engine.a.connect(engine.filter);
-    engine.b.connect(engine.filter);
-    engine.filter.connect(engine.gain);
-    engine.gain.connect(master);
-    engine.a.start();
-    engine.b.start();
-
-    // Wind: filtered noise, its level tied to airspeed.
+    // Wind: filtered noise, its level tied to airspeed. Kept low: it sits under the plane, it does
+    // not fill the room.
     const length = context.sampleRate * 2;
     const buffer = context.createBuffer(1, length, context.sampleRate);
     const data = buffer.getChannelData(0);
@@ -46,8 +31,8 @@ export function createAudio() {
     source.loop = true;
     const filter = context.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.value = 780;
-    filter.Q.value = 0.7;
+    filter.frequency.value = 620;
+    filter.Q.value = 0.6;
     wind = { gain: context.createGain(), filter };
     wind.gain.gain.value = 0;
     source.connect(filter);
@@ -58,21 +43,30 @@ export function createAudio() {
     ready = true;
   }
 
+  function applyMaster() {
+    if (!ready) return;
+    master.gain.setTargetAtTime(paused || muted ? 0 : MASTER, context.currentTime, 0.04);
+  }
+
+  function hushWind() {
+    if (!ready) return;
+    wind.gain.gain.setTargetAtTime(0, context.currentTime, 0.05);
+  }
+
   function update(aircraft) {
     if (!ready || !context) return;
-    const power = aircraft.throttle * (aircraft.fuel > 0 ? 1 : 0);
+    if (paused || muted) {
+      hushWind();
+      return;
+    }
+    const speed = Math.max(0, aircraft.speed);
     const now = context.currentTime;
-    const targetGain = muted ? 0 : 0.09 + power * 0.1;
-    engine.gain.gain.setTargetAtTime(targetGain, now, 0.18);
-    engine.filter.frequency.setTargetAtTime(420 + power * 1500, now, 0.2);
-    engine.a.frequency.setTargetAtTime(58 + power * 62 + aircraft.speed * 0.08, now, 0.25);
-    engine.b.frequency.setTargetAtTime(29 + power * 31, now, 0.25);
-    wind.gain.gain.setTargetAtTime(muted ? 0 : 0.02 + Math.min(1, aircraft.speed / 120) * 0.1, now, 0.3);
-    wind.filter.frequency.setTargetAtTime(500 + aircraft.speed * 8, now, 0.3);
+    wind.gain.gain.setTargetAtTime(0.01 + Math.min(1, speed / 150) * 0.02, now, 0.35);
+    wind.filter.frequency.setTargetAtTime(420 + speed * 5, now, 0.35);
   }
 
   function tone(frequency, duration, type, volume, slideTo) {
-    if (!ready || !context || muted) return;
+    if (!ready || !context || muted || paused) return;
     const osc = context.createOscillator();
     const gain = context.createGain();
     osc.type = type ?? 'sine';
@@ -89,6 +83,16 @@ export function createAudio() {
   return {
     start,
     update,
+    // Pause holds every continuous sound at zero: the engine is gone, but the wind goes quiet too.
+    setPaused: (value) => {
+      paused = Boolean(value);
+      hushWind();
+      applyMaster();
+      return paused;
+    },
+    isPaused: () => paused,
+    // Between sorties: keep event tones, stop the bed of sound.
+    hush: hushWind,
     chime: () => {
       tone(880, 0.18, 'sine', 0.1);
       setTimeout(() => tone(1320, 0.22, 'sine', 0.08), 90);
@@ -97,6 +101,8 @@ export function createAudio() {
     alarm: () => tone(1240, 0.12, 'square', 0.05),
     toggleMute: () => {
       muted = !muted;
+      hushWind();
+      applyMaster();
       return muted;
     },
     isMuted: () => muted,
