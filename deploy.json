@@ -9,5 +9,5 @@
     }
   ],
   "assetsDirectory": "./game",
-  "spa": true
+  "spa": false
 }

@@ -88,6 +88,8 @@ export function createGame(canvas) {
     width: 1280,
     height: 720,
     ui: 1,
+    // A coarse pointer means a finger: the keyboard hints make no sense there.
+    touch: typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)')?.matches ?? false),
     time: 0,
     clock: 0,
     frozen: false,
@@ -354,7 +356,9 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
     ctx.fillStyle = '#eaf4ea';
     ctx.shadowColor = 'rgba(157, 255, 196, 0.5)';
     ctx.shadowBlur = 26 * ui;
-    ctx.font = `700 ${clamp(height * 0.16, 44, 132)}px ${MONO}`;
+    // The title must fit a phone in portrait too: cap it by the width as well as the height.
+    const titleSize = Math.min(clamp(height * 0.16, 44, 132), width / 5.6);
+    ctx.font = `700 ${titleSize}px ${MONO}`;
     ctx.fillText('CIRRUS', width / 2, height * 0.3);
     ctx.shadowBlur = 0;
     ctx.font = `500 ${12 * ui}px ${MONO}`;
@@ -383,17 +387,26 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
       ctx.fillText(mission.name, listX + 36 * ui, y + 15 * ui);
       ctx.fillStyle = 'rgba(214, 236, 224, 0.66)';
       ctx.font = `400 ${9.5 * ui}px ${MONO}`;
-      ctx.fillText(mission.summary, listX + 36 * ui, y + 27 * ui);
+      // A narrow screen cannot hold the whole line: drop it rather than spill out of the row.
+      if (ui >= 0.7 && ctx.measureText(mission.summary).width <= listWidth - 48 * ui) ctx.fillText(mission.summary, listX + 36 * ui, y + 27 * ui);
       ctx.restore();
     });
 
     ctx.save();
+    // A dark strip behind the hints: they used to be drawn straight over the instrument panel.
+    ctx.fillStyle = 'rgba(4, 12, 14, 0.62)';
+    ctx.fillRect(0, height - 52 * ui, width, 52 * ui);
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(226, 240, 230, 0.8)';
     ctx.font = `600 ${10 * ui}px ${MONO}`;
-    ctx.fillText('PRESS 1-4 TO FLY  ·  W/S PITCH  ·  A/D ROLL  ·  Q/E RUDDER  ·  SHIFT/CTRL THROTTLE', width / 2, height - 34 * ui);
-    ctx.fillStyle = 'rgba(226, 240, 230, 0.45)';
-    ctx.fillText('V CHANGES VIEW  ·  SPACE BRAKES  ·  R RESTARTS  ·  MOUSE WHEEL TRIMS POWER  ·  ENTER STARTS THE RING RUN', width / 2, height - 18 * ui);
+    if (game.touch) {
+      // No keyboard on a phone: name the gesture that actually works there.
+      ctx.fillText('TAP TO FLY  ·  TAP TO RESUME', width / 2, height - 26 * ui);
+    } else {
+      ctx.fillText('PRESS 1-4 TO FLY  ·  W/S PITCH  ·  A/D ROLL  ·  Q/E RUDDER  ·  SHIFT/CTRL THROTTLE', width / 2, height - 34 * ui);
+      ctx.fillStyle = 'rgba(226, 240, 230, 0.45)';
+      ctx.fillText('V CHANGES VIEW  ·  SPACE BRAKES  ·  R RESTARTS  ·  MOUSE WHEEL TRIMS POWER  ·  ENTER STARTS THE RING RUN', width / 2, height - 18 * ui);
+    }
     ctx.restore();
   };
 
