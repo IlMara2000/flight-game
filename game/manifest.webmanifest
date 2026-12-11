@@ -1,0 +1,16 @@
+{
+  "name": "CIRRUS — a low-level flight sim",
+  "short_name": "CIRRUS",
+  "description": "Fly a light aircraft over the Elk Highlands. Ring runs, canyon dashes and runway landings.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#09111a",
+  "theme_color": "#09111a",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
