@@ -89,6 +89,23 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => keys.delete(event.code));
 window.addEventListener('blur', () => keys.clear());
 
+// The title mark leans toward the finger. On a phone the finger is the only pointer there is.
+function aimLogo(clientX, clientY) {
+  const r = canvas.getBoundingClientRect();
+  game.logoAim.tx = clamp(((clientX - r.left) / r.width) * 2 - 1, -1, 1);
+  game.logoAim.ty = clamp(((clientY - r.top) / r.height) * 2 - 1, -1, 1);
+}
+
+canvas.addEventListener('pointermove', (event) => aimLogo(event.clientX, event.clientY));
+canvas.addEventListener('pointerup', () => {
+  game.logoAim.tx = 0;
+  game.logoAim.ty = 0;
+});
+canvas.addEventListener('pointerleave', () => {
+  game.logoAim.tx = 0;
+  game.logoAim.ty = 0;
+});
+
 canvas.addEventListener('wheel', (event) => {
   event.preventDefault();
   game.audio.start();

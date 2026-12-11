@@ -9,6 +9,7 @@ import { createCamera, placeChaseCamera, placeCockpitCamera, setCameraViewport }
 import { createScene, buildScene } from './scene.js';
 import { drawSky, renderScene, drawVignette, drawMotionStreaks } from './render.js';
 import { drawHud } from './hud.js';
+import { drawLockup } from './logo.js';
 import { createAudio } from './audio.js';
 import { clamp, forwardVector } from './math3d.js';
 
@@ -102,6 +103,8 @@ export function createGame(canvas) {
     result: null,
     lastGrade: null,
     frame: 0,
+    // Where the title mark leans: tx/ty come from the finger or the pointer, x/y are eased.
+    logoAim: { x: 0, y: 0, tx: 0, ty: 0 },
   };
 
   game.scene = createScene(game.camera);
@@ -352,15 +355,15 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
     ctx.save();
     ctx.fillStyle = 'rgba(4, 12, 14, 0.42)';
     ctx.fillRect(0, 0, width, height);
+    // The mark and the name. On a phone a finger on the glass leans the aircraft; the lean eases
+    // back when the finger lifts, so the logo never sticks.
+    const aim = game.logoAim;
+    aim.x += (aim.tx - aim.x) * 0.2;
+    aim.y += (aim.ty - aim.y) * 0.2;
+    // The lockup must fit a phone in portrait too: cap it by the width as well as the height.
+    const titleSize = Math.min(clamp(height * 0.13, 34, 112), width / 6.6);
+    drawLockup(ctx, width / 2, height * 0.285, titleSize, { look: aim, glow: 22 * ui });
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#eaf4ea';
-    ctx.shadowColor = 'rgba(157, 255, 196, 0.5)';
-    ctx.shadowBlur = 26 * ui;
-    // The title must fit a phone in portrait too: cap it by the width as well as the height.
-    const titleSize = Math.min(clamp(height * 0.16, 44, 132), width / 5.6);
-    ctx.font = `700 ${titleSize}px ${MONO}`;
-    ctx.fillText('CIRRUS', width / 2, height * 0.3);
-    ctx.shadowBlur = 0;
     ctx.font = `500 ${12 * ui}px ${MONO}`;
     ctx.fillStyle = 'rgba(226, 240, 230, 0.82)';
     ctx.fillText('A LOW-LEVEL FLIGHT SIM OVER THE ELK HIGHLANDS', width / 2, height * 0.38);

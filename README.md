@@ -32,6 +32,7 @@ Space brakes on the ground, R restarts the sortie and 1-4 pick one.
 | `game/src/aircraft.js` | The aircraft as flat-shaded polygons, plus its ground shadow |
 | `game/src/render.js` | Sky, sorted scene, motion streaks, vignette |
 | `game/src/hud.js` | Tapes, pitch ladder, ring cue, instrument panel, minimap, warnings |
+| `game/src/logo.js` | The mark (a ring and an aircraft) and the title lockup |
 | `game/src/audio.js` | Engine, wind and event sounds made from oscillators |
 | `game/src/game.js` | Sorties, ring judging, clock, debrief, title screen |
 | `screenshots/` | Four frames of the game, the first one the cover |
