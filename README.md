@@ -33,9 +33,20 @@ Space brakes on the ground, R restarts the sortie and 1-4 pick one.
 | `game/src/render.js` | Sky, sorted scene, motion streaks, vignette |
 | `game/src/hud.js` | Tapes, pitch ladder, ring cue, instrument panel, minimap, warnings |
 | `game/src/logo.js` | The mark (a ring and an aircraft) and the title lockup |
-| `game/src/audio.js` | Engine, wind and event sounds made from oscillators |
+| `game/src/audio.js` | Wind and propeller loops from `game/audio/`, and event tones from oscillators |
 | `game/src/game.js` | Sorties, ring judging, clock, debrief, title screen |
 | `screenshots/` | Five frames of the game, the first one the cover |
+
+## Sound
+
+Two recordings and nothing else. Both are loops, both are mixed by the code as you fly.
+
+| File | What it is | Credit |
+| --- | --- | --- |
+| `game/audio/wind.mp3` | Wind, cut to an 11 s seamless loop | [Icy Heights](https://opengameart.org/content/icy-heights) by Écrivain, CC0 |
+| `game/audio/prop.mp3` | Light aircraft propeller | [Airplane Prop Loop](https://opengameart.org/content/airplane-prop-loop) by AntumDeluge, from a recording by jakobthiesen, CC BY 3.0 |
+
+If a file does not load, `audio.js` falls back to filtered noise, so the game is never silent.
 
 ## Made with Freebuff
 
