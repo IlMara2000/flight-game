@@ -250,6 +250,8 @@ export function createGame(canvas) {
       aircraft.pitch = 0.01;
       aircraft.radarAltitude = aircraft.y - ground;
       aircraft.verticalSpeed = 0;
+      // The plane keeps flying behind the mark, so the wind and the propeller keep playing, quietly.
+      game.audio.update(aircraft, 0.3);
       placeChaseCamera(game.camera, aircraft, dt, { distance: 26, height: 7 });
       return;
     }
@@ -270,6 +272,9 @@ export function createGame(canvas) {
 
     const events = stepAircraft(game.aircraft, game.world, input, dt);
     const aircraft = game.aircraft;
+    // Levels first, then the events: a crash or the end of a sortie hushes the bed, and nothing later
+    // in the tick is allowed to bring it back under the debrief.
+    game.audio.update(aircraft);
 
     if (events.touchedDown) {
       game.audio.thud(events.landed ? 1 : 1.4);
@@ -320,7 +325,6 @@ export function createGame(canvas) {
       game.result = { reason: 'out of fuel', time: game.clock, fuel: 0, grade: null };
     }
 
-    game.audio.update(aircraft);
     if (game.view === 'cockpit') placeCockpitCamera(game.camera, aircraft, dt);
     else placeChaseCamera(game.camera, aircraft, dt);
   };

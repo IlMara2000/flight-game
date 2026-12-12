@@ -110,7 +110,9 @@ export function createAudio() {
     if (standIn) standIn.gain.gain.setTargetAtTime(0, now, 0.05);
   }
 
-  function update(aircraft) {
+  // `level` scales the whole bed: 1 in flight, less on the title card, so the orbit behind the mark
+  // is heard but never takes the room.
+  function update(aircraft, level = 1) {
     if (!ready || !context) return;
     if (paused || muted) {
       hush();
@@ -120,15 +122,16 @@ export function createAudio() {
     const speed = Math.max(0, aircraft.speed ?? 0);
     const throttle = Math.max(0, Math.min(1, aircraft.throttle ?? 0));
     const airspeed = Math.min(1, speed / 150);
+    const scale = Math.max(0, Math.min(1, level));
 
     // Wind rises with airspeed; the propeller follows the throttle and leans up as it opens.
-    if (beds.wind) beds.wind.gain.gain.setTargetAtTime(0.15 + airspeed * 0.4, now, 0.4);
+    if (beds.wind) beds.wind.gain.gain.setTargetAtTime((0.15 + airspeed * 0.4) * scale, now, 0.4);
     if (beds.prop) {
-      beds.prop.gain.gain.setTargetAtTime(0.3 + throttle * 0.7, now, 0.25);
+      beds.prop.gain.gain.setTargetAtTime((0.3 + throttle * 0.7) * scale, now, 0.25);
       beds.prop.source.playbackRate.setTargetAtTime(0.92 + throttle * 0.2, now, 0.4);
     }
     if (standIn) {
-      standIn.gain.gain.setTargetAtTime(0.01 + airspeed * 0.02, now, 0.35);
+      standIn.gain.gain.setTargetAtTime((0.01 + airspeed * 0.02) * scale, now, 0.35);
       standIn.filter.frequency.setTargetAtTime(420 + speed * 5, now, 0.35);
     }
   }
