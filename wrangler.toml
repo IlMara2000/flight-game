@@ -8,3 +8,4 @@ workers_dev = true
 directory = "./game"
 binding = "ASSETS"
 not_found_handling = "none"
+run_worker_first = true
