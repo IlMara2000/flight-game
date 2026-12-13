@@ -1,0 +1,10 @@
+# Cloudflare Workers static assets — gioco statico, nessuna build.
+name = "flight-game"
+main = "worker.js"
+compatibility_date = "2026-09-29"
+workers_dev = true
+
+[assets]
+directory = "./game"
+binding = "ASSETS"
+not_found_handling = "none"
