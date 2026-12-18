@@ -62,22 +62,23 @@ window.addEventListener('keydown', (event) => {
 
   if (event.code === 'KeyV') {
     game.view = game.view === 'chase' ? 'cockpit' : 'chase';
-    say(`view: ${game.view}`);
+    say(`View: ${game.view === 'chase' ? 'chase' : 'cockpit'}`);
   } else if (event.code === 'KeyR') {
     game.startMission(game.world ? game.world.mission : 'rings');
-    say('sortie restarted');
+    say('Sortie restarted');
   } else if (event.code === 'KeyM') {
     say(game.audio.toggleMute() ? 'sound off' : 'sound on');
   } else if (event.code === 'KeyP' || event.code === 'Escape') {
     const paused = game.togglePause();
-    if (paused !== null) say(paused ? 'paused' : 'flying');
+    if (paused !== null) say(paused ? 'Paused' : 'Flying');
   } else if (event.code === 'Enter') {
     if (game.state === 'title') game.startMission('rings');
   } else if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(event.code)) {
     const index = Number(event.code.slice(5)) - 1;
     const missions = ['free', 'rings', 'canyon', 'landing'];
+    const names = ['Free Flight', 'Ring Run', 'Canyon Dash', 'Touchdown'];
     game.startMission(missions[index]);
-    say(`sortie: ${missions[index]}`);
+    say(`Sortie: ${names[index]}`);
   }
 });
 
@@ -121,6 +122,7 @@ canvas.addEventListener('pointerdown', () => {
   game.audio.start();
   if (game.state === 'title') game.startMission(startMission ?? 'rings');
   else if (game.state === 'paused') game.togglePause();
+  else if (game.state === 'complete' || game.state === 'crashed') game.startMission(game.world ? game.world.mission : 'rings');
 });
 
 window.addEventListener('resize', resize);
@@ -170,4 +172,4 @@ function frame(now) {
 
 if (typeof window !== 'undefined') window.__cirrus = game;
 requestAnimationFrame(frame);
-say('CIRRUS ready. Press 1 to 4 to choose a sortie.');
+say(game.touch ? 'CIRRUS ready. Tap to start the ring run.' : 'CIRRUS ready. Press 1 to 4 to choose a sortie.');

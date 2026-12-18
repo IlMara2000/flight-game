@@ -120,11 +120,11 @@ function verticalTape(ctx, options) {
     colour,
     glow: 7,
   });
-  label(ctx, unit, mirror ? boxX + 6 * ui : boxX + boxW - 6 * ui, y, { size: 8 * ui, align: mirror ? 'left' : 'right', alpha: 0.55 });
+  label(ctx, unit, mirror ? boxX + 6 * ui : boxX + boxW - 6 * ui, y, { size: 8 * ui, align: mirror ? 'left' : 'right', alpha: 0.82 });
   label(ctx, title, mirror ? x - 20 * ui : x + 20 * ui, y - half - 10 * ui, {
     size: 9 * ui,
     align: mirror ? 'right' : 'left',
-    alpha: 0.55,
+    alpha: 0.82,
     spacing: 1.4,
   });
 }
@@ -630,13 +630,13 @@ function cockpitFrame(ctx, width, height, ui, panelY) {
 function missionPanel(ctx, x, y, ui, game) {
   const mission = MISSIONS.find((m) => m.id === game.world.mission);
   const panelWidth = 246 * ui;
-  boxed(ctx, x, y, panelWidth, 86 * ui, { fill: 'rgba(6, 20, 18, 0.46)', radius: 4 });
+  boxed(ctx, x, y, panelWidth, 86 * ui, { fill: 'rgba(6, 20, 18, 0.66)', radius: 4 });
   label(ctx, mission ? mission.name : 'FREE FLIGHT', x + 12 * ui, y + 15 * ui, { size: 13 * ui, weight: 700, spacing: 2, glow: 7 });
   const total = game.world.rings.length;
   const passed = game.world.rings.filter((ring) => ring.passed).length;
-  let detail = total ? `RINGS ${passed}/${total}` : 'NO COURSE SET';
+  let detail = total ? `RINGS ${passed}/${total}` : 'NO GATES';
   if (game.world.mission === 'landing') detail = game.aircraft.onGround ? 'ROLLOUT' : 'FINAL APPROACH';
-  label(ctx, detail, x + 12 * ui, y + 34 * ui, { size: 10 * ui, alpha: 0.85, spacing: 1.4 });
+  label(ctx, detail, x + 12 * ui, y + 34 * ui, { size: 10 * ui, alpha: 0.95, spacing: 1.4 });
 
   // Fuel: the clock of every sortie.
   const fuelW = panelWidth - 24 * ui;
@@ -646,18 +646,18 @@ function missionPanel(ctx, x, y, ui, game) {
   ctx.fillStyle = game.aircraft.fuel < 20 ? COLOURS.hudRed : game.aircraft.fuel < 40 ? COLOURS.hudAmber : COLOURS.hud;
   ctx.fillRect(x + 12 * ui, y + 47 * ui, fuelW * (game.aircraft.fuel / 100), 6 * ui);
   ctx.restore();
-  label(ctx, `FUEL ${Math.round(game.aircraft.fuel)}%`, x + 12 * ui, y + 66 * ui, { size: 9 * ui, alpha: 0.7, spacing: 1.1 });
+  label(ctx, `FUEL ${Math.round(game.aircraft.fuel)}%`, x + 12 * ui, y + 66 * ui, { size: 9 * ui, alpha: 0.88, spacing: 1.1 });
 
   const elapsed = game.clock;
   label(ctx, `T+${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(Math.floor(elapsed % 60)).padStart(2, '0')}`, x + panelWidth - 12 * ui, y + 66 * ui, {
     size: 9.5 * ui,
     align: 'right',
-    alpha: 0.85,
+    alpha: 0.95,
   });
   label(ctx, `THR ${Math.round(game.aircraft.throttle * 100)}%`, x + panelWidth - 12 * ui, y + 34 * ui, {
     size: 9.5 * ui,
     align: 'right',
-    alpha: 0.85,
+    alpha: 0.95,
   });
   if (game.aircraft.damage > 0.01) {
     label(ctx, `DMG ${Math.round(game.aircraft.damage * 100)}%`, x + panelWidth - 12 * ui, y + 16 * ui, {
@@ -688,16 +688,26 @@ function warnings(ctx, cx, cy, ui, game) {
   void FLIGHT;
 }
 
-function helpStrip(ctx, width, height, ui) {
-  const text = 'W/S PITCH · A/D ROLL · Q/E RUDDER · SHIFT/CTRL THROTTLE · V VIEW · P PAUSE · SPACE BRAKES · R RESTART';
-  label(ctx, text, width / 2, height - 12 * ui, { size: 8.5 * ui, align: 'center', alpha: 0.38, spacing: 1.4 });
+function helpStrip(ctx, width, height, ui, touch) {
+  // Touch users have no keyboard: the title card and debrief carry the tap hint instead.
+  if (touch) return;
+  const narrow = width < 560;
+  const text = narrow
+    ? 'W/S PITCH · A/D ROLL · P PAUSE · R RESTART'
+    : 'W/S PITCH · A/D ROLL · Q/E RUDDER · SHIFT/CTRL THROTTLE · V VIEW · P PAUSE · R RESTART';
+  const h = (narrow ? 28 : 24) * (narrow ? 1 : ui);
+  ctx.save();
+  ctx.fillStyle = 'rgba(4, 12, 14, 0.68)';
+  ctx.fillRect(0, height - h, width, h);
+  ctx.restore();
+  label(ctx, text, width / 2, height - h / 2, { size: narrow ? 9.5 : 9.5 * ui, align: 'center', alpha: 0.9, spacing: 1.2 });
 }
 
 export function drawHud(ctx, game) {
   const camera = game.camera;
   const width = game.width;
   const height = game.height;
-  const ui = clamp(Math.min(width / 1280, height / 620), 0.55, 1.5);
+  const ui = clamp(Math.min(width / 1280, height / 620), 0.72, 1.5);
   const aircraft = game.aircraft;
 
   ctx.save();
@@ -757,12 +767,13 @@ export function drawHud(ctx, game) {
   }
 
   ringCue(ctx, camera, game.world, aircraft, ui);
-  missionPanel(ctx, 22 * ui, 22 * ui, ui, game);
+  // On a narrow screen the heading tape and the mission panel would collide: stack them.
+  missionPanel(ctx, 22 * ui, (width < 560 ? 64 : 22) * ui, ui, game);
 
   const panelW = game.view === 'cockpit' ? Math.min(width * 0.56, 560 * ui) : Math.min(width * 0.42, 420 * ui);
   const panelH = (game.view === 'cockpit' ? 140 : 106) * ui;
   const panelX = width * 0.5 - panelW * 0.5;
-  const panelY = height - panelH - 22 * ui;
+  const panelY = height - panelH - (width < 560 ? 48 : 22) * ui;
   if (game.view === 'cockpit') cockpitFrame(ctx, width, height, ui, panelY);
   panel(ctx, panelX, panelY, panelW, panelH, ui, aircraft, game.view);
 
@@ -781,8 +792,8 @@ export function drawHud(ctx, game) {
     if (aircraft.onGround) label(ctx, 'BRAKES', throttleX + throttleW - 8 * ui, panelY + panelH - 36 * ui, { size: 7.5 * ui, align: 'right', colour: COLOURS.hudAmber, alpha: 0.9 });
   }
 
-  minimap(ctx, width - 84 * ui, height - 84 * ui, 58 * ui, game.world, aircraft, ui);
+  minimap(ctx, width - 84 * ui, height - (width < 560 ? 102 : 84) * ui, 58 * ui, game.world, aircraft, ui);
   warnings(ctx, width / 2, height / 2, ui, game);
-  helpStrip(ctx, width, height, ui);
+  helpStrip(ctx, width, height, ui, game.touch);
   ctx.restore();
 }

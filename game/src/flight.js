@@ -229,17 +229,17 @@ export function stepAircraft(aircraft, world, input, dt) {
 
 // How the arrival reads, for the debrief and the mission grade.
 export function rateTouchdown(touchdown) {
-  if (!touchdown) return { grade: '—', text: 'no arrival recorded' };
+  if (!touchdown) return { grade: '—', text: 'no landing recorded' };
   const { sink, lateral, speed, runway } = touchdown;
-  if (!runway) return { grade: 'D', text: 'off the runway' };
+  if (!runway) return { grade: 'D', text: 'landed off the runway' };
   const sinkScore = clamp(1 - sink / FLIGHT.touchdownSink, 0, 1);
   const centreScore = clamp(1 - Math.abs(lateral) / 14, 0, 1);
   const speedScore = clamp(1 - Math.abs(speed - 42) / 30, 0, 1);
   const score = sinkScore * 0.5 + centreScore * 0.3 + speedScore * 0.2;
-  if (score > 0.85) return { grade: 'A', text: 'greased it' };
-  if (score > 0.65) return { grade: 'B', text: 'firm but tidy' };
-  if (score > 0.4) return { grade: 'C', text: 'arrived, barely' };
-  return { grade: 'D', text: 'that will need a new gear leg' };
+  if (score > 0.85) return { grade: 'A', text: 'smooth landing' };
+  if (score > 0.65) return { grade: 'B', text: 'steady landing' };
+  if (score > 0.4) return { grade: 'C', text: 'hard landing' };
+  return { grade: 'D', text: 'rough landing' };
 }
 
 export function stallWarning(aircraft) {

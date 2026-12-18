@@ -113,7 +113,7 @@ export function createGame(canvas) {
   game.resize = (width, height) => {
     game.width = width;
     game.height = height;
-    game.ui = clamp(Math.min(width / 1280, height / 620), 0.55, 1.5);
+    game.ui = clamp(Math.min(width / 1280, height / 620), 0.72, 1.5);
     setCameraViewport(game.camera, width, height);
     // A new canvas needs a full frame, even while the flight is held.
     game.pausedFrame = false;
@@ -363,6 +363,7 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
     const ui = game.ui;
     const width = game.width;
     const height = game.height;
+    const narrow = width < 560;
     ctx.save();
     ctx.fillStyle = 'rgba(4, 12, 14, 0.42)';
     ctx.fillRect(0, 0, width, height);
@@ -375,50 +376,58 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
     const titleSize = Math.min(clamp(height * 0.13, 34, 112), width / 6.6);
     drawLockup(ctx, width / 2, height * 0.285, titleSize, { look: aim, glow: 22 * ui });
     ctx.textAlign = 'center';
-    ctx.font = `500 ${12 * ui}px ${MONO}`;
-    ctx.fillStyle = 'rgba(226, 240, 230, 0.82)';
-    ctx.fillText('A LOW-LEVEL FLIGHT SIM OVER THE ELK HIGHLANDS', width / 2, height * 0.38);
+    ctx.font = `500 ${(narrow ? 10.5 : 12 * ui)}px ${MONO}`;
+    ctx.fillStyle = 'rgba(226, 240, 230, 0.9)';
+    ctx.fillText('A LOW-LEVEL FLIGHT SIM OVER THE ELK HIGHLANDS', width / 2, height * (narrow ? 0.385 : 0.38));
     ctx.restore();
 
-    const listWidth = Math.min(width * 0.74, 640 * ui);
+    const listUi = narrow ? Math.max(ui, 0.9) : ui;
+    const listWidth = Math.min(width * (narrow ? 0.88 : 0.74), 640 * listUi);
     const listX = width / 2 - listWidth / 2;
-    const top = height * 0.44;
+    const top = height * (narrow ? 0.42 : 0.44);
+    const rowH = (narrow ? 46 : 34) * listUi;
+    const rowGap = (narrow ? 8 : 0) * listUi;
     MISSIONS.forEach((mission, index) => {
-      const y = top + index * 40 * ui;
+      const y = top + index * (rowH + rowGap);
       ctx.save();
-      ctx.fillStyle = index === 1 ? 'rgba(157, 255, 196, 0.1)' : 'rgba(6, 18, 18, 0.4)';
-      ctx.strokeStyle = 'rgba(157, 255, 196, 0.16)';
+      ctx.fillStyle = index === 1 ? 'rgba(157, 255, 196, 0.12)' : 'rgba(6, 18, 18, 0.55)';
+      ctx.strokeStyle = index === 1 ? 'rgba(157, 255, 196, 0.34)' : 'rgba(157, 255, 196, 0.16)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(listX, y, listWidth, 34 * ui, 4 * ui);
+      ctx.roundRect(listX, y, listWidth, rowH, 4 * listUi);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = COLOURS.hud;
-      ctx.font = `700 ${12 * ui}px ${MONO}`;
+      ctx.font = `700 ${12 * listUi}px ${MONO}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`${index + 1}`, listX + 14 * ui, y + 22 * ui);
+      ctx.fillText(`${index + 1}`, listX + 14 * listUi, y + (narrow ? 18 : 22) * listUi);
       ctx.fillStyle = '#e2f0e6';
-      ctx.font = `600 ${11 * ui}px ${MONO}`;
-      ctx.fillText(mission.name, listX + 36 * ui, y + 15 * ui);
-      ctx.fillStyle = 'rgba(214, 236, 224, 0.66)';
-      ctx.font = `400 ${9.5 * ui}px ${MONO}`;
-      // A narrow screen cannot hold the whole line: drop it rather than spill out of the row.
-      if (ui >= 0.7 && ctx.measureText(mission.summary).width <= listWidth - 48 * ui) ctx.fillText(mission.summary, listX + 36 * ui, y + 27 * ui);
+      ctx.font = `600 ${11 * listUi}px ${MONO}`;
+      ctx.fillText(mission.name, listX + 36 * listUi, y + (narrow ? 17 : 15) * listUi);
+      ctx.fillStyle = 'rgba(226, 240, 230, 0.82)';
+      ctx.font = `400 ${(narrow ? 10 : 9.5) * listUi}px ${MONO}`;
+      // A narrow screen puts the summary on its own line so the objective stays visible.
+      if (narrow) ctx.fillText(mission.summary, listX + 36 * listUi, y + 32 * listUi);
+      else if (ctx.measureText(mission.summary).width <= listWidth - 48 * listUi) ctx.fillText(mission.summary, listX + 36 * listUi, y + 27 * listUi);
       ctx.restore();
     });
 
+    const stripH = (narrow ? 58 : 52) * ui;
     ctx.save();
-    // A dark strip behind the hints: they used to be drawn straight over the instrument panel.
-    ctx.fillStyle = 'rgba(4, 12, 14, 0.62)';
-    ctx.fillRect(0, height - 52 * ui, width, 52 * ui);
+    ctx.fillStyle = 'rgba(4, 12, 14, 0.74)';
+    ctx.fillRect(0, height - stripH, width, stripH);
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(226, 240, 230, 0.8)';
-    ctx.font = `600 ${10 * ui}px ${MONO}`;
+    ctx.fillStyle = 'rgba(236, 245, 238, 0.92)';
+    ctx.font = `600 ${9.5 * ui}px ${MONO}`;
     if (game.touch) {
-      // No keyboard on a phone: name the gesture that actually works there.
-      ctx.fillText('TAP TO FLY  ·  TAP TO RESUME', width / 2, height - 26 * ui);
+      ctx.fillText('TAP TO START RING RUN  ·  KEYBOARD TO FLY', width / 2, height - stripH / 2);
+    } else if (narrow) {
+      ctx.fillText('1-4 CHOOSE SORTIE  ·  ENTER FLIES RING RUN', width / 2, height - stripH + 22 * ui);
+      ctx.fillStyle = 'rgba(226, 240, 230, 0.8)';
+      ctx.fillText('W/S PITCH  ·  A/D ROLL  ·  Q/E RUDDER', width / 2, height - stripH + 42 * ui);
     } else {
       ctx.fillText('PRESS 1-4 TO FLY  ·  W/S PITCH  ·  A/D ROLL  ·  Q/E RUDDER  ·  SHIFT/CTRL THROTTLE', width / 2, height - 34 * ui);
-      ctx.fillStyle = 'rgba(226, 240, 230, 0.45)';
+      ctx.fillStyle = 'rgba(226, 240, 230, 0.76)';
       ctx.fillText('V CHANGES VIEW  ·  P PAUSES  ·  SPACE BRAKES  ·  R RESTARTS  ·  ENTER STARTS THE RING RUN', width / 2, height - 18 * ui);
     }
     ctx.restore();
@@ -427,9 +436,9 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
   game.drawBanner = () => {
     if (!game.banner) return;
     const ctx = game.ctx;
-    const ui = game.ui;
     const width = game.width;
     const height = game.height;
+    const ui = width < 560 ? Math.max(game.ui, 0.9) : game.ui;
     ctx.save();
     ctx.textAlign = 'center';
     if (game.banner.mission) {
@@ -461,15 +470,15 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
 
   game.drawDebrief = () => {
     const ctx = game.ctx;
-    const ui = game.ui;
     const width = game.width;
     const height = game.height;
+    const ui = width < 560 ? Math.max(game.ui, 0.92) : game.ui;
     const win = game.state === 'complete';
-    const title = win ? 'SORTIE COMPLETE' : 'IMPACT';
+    const title = win ? 'SORTIE COMPLETE' : 'SORTIE FAILED';
     const subtitle = win
       ? `${game.result?.reason ?? ''} · ${describeTime(game.result?.time ?? 0)} airborne`
-      : 'the ground came up faster than the horizon';
-    const cardWidth = Math.min(width * 0.72, 520 * ui);
+      : 'The aircraft hit the ground.';
+    const cardWidth = Math.min(width * (width < 560 ? 0.9 : 0.72), 520 * ui);
     const cardHeight = 164 * ui;
     const x = width / 2 - cardWidth / 2;
     const y = height * 0.34;
@@ -477,16 +486,16 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.font = `500 ${11 * ui}px ${MONO}`;
-    ctx.fillStyle = 'rgba(226, 240, 230, 0.85)';
+    ctx.fillStyle = 'rgba(226, 240, 230, 0.9)';
     const grade = game.result?.grade;
     if (grade) ctx.fillText(`ARRIVAL ${grade.grade} — ${grade.text}`, width / 2, y + 100 * ui);
-    ctx.fillStyle = 'rgba(226, 240, 230, 0.72)';
+    ctx.fillStyle = 'rgba(226, 240, 230, 0.82)';
     ctx.fillText(`FUEL ${Math.round(game.result?.fuel ?? 0)}% LEFT`, width / 2, y + (grade ? 118 : 100) * ui);
     ctx.font = `600 ${10 * ui}px ${MONO}`;
     ctx.fillStyle = COLOURS.hud;
-    ctx.fillText('R FLY AGAIN', width / 2, y + cardHeight - 28 * ui);
-    ctx.fillStyle = 'rgba(226, 240, 230, 0.6)';
-    ctx.fillText('1-4 CHOOSE A SORTIE', width / 2, y + cardHeight - 12 * ui);
+    ctx.fillText(game.touch ? 'TAP TO FLY AGAIN' : 'R · FLY AGAIN', width / 2, y + cardHeight - 28 * ui);
+    ctx.fillStyle = 'rgba(226, 240, 230, 0.78)';
+    ctx.fillText(game.touch ? 'KEYBOARD 1-4 · CHOOSE A SORTIE' : '1-4 · CHOOSE A SORTIE', width / 2, y + cardHeight - 12 * ui);
     ctx.restore();
   };
 
@@ -510,9 +519,9 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
 
   game.drawPause = () => {
     const ctx = game.ctx;
-    const ui = game.ui;
     const width = game.width;
     const height = game.height;
+    const ui = width < 560 ? Math.max(game.ui, 0.9) : game.ui;
     const mission = MISSIONS.find((m) => m.id === (game.world ? game.world.mission : 'free'));
     const rows = game.touch
       ? [['TAP', 'RESUME'], ['R', 'RESTART SORTIE'], ['V', 'CHANGE VIEW'], ['1-4', 'CHOOSE SORTIE'], ['M', 'SOUND ON / OFF']]
@@ -618,7 +627,7 @@ function overlayCard(ctx, x, y, width, height, ui, title, subtitle) {
     renderScene(ctx, game.scene, game.world.sky);
     drawMotionStreaks(ctx, camera, game.width, game.height, game.time);
     drawVignette(ctx, game.width, game.height);
-    if (game.showHud !== false) drawHud(ctx, game);
+    if (game.showHud !== false && game.state !== 'title') drawHud(ctx, game);
     if (game.state === 'title') game.drawTitle();
     else if (game.state === 'crashed' || game.state === 'complete') game.drawDebrief();
     else if (game.state === 'paused') game.drawPause();
